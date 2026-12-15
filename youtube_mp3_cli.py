@@ -5,31 +5,43 @@ Downloads audio from YouTube/YouTube Music and converts to MP3
 """
 
 import os
-import sys
+import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 
-def find_node_executable():
-    """Find Node.js executable on the system"""
-    # First, try to find node in PATH using 'which'
-    try:
-        result = subprocess.run(['which', 'node'], capture_output=True, text=True, check=True)
-        node_path = result.stdout.strip()
-        if node_path and os.path.isfile(node_path):
-            return node_path
-    except (subprocess.CalledProcessError, FileNotFoundError):
-        pass
+MIN_NODE_MAJOR_VERSION = 22
 
-    # If not found in PATH, check common installation locations
-    common_paths = [
+
+def find_node_executable():
+    """Find a Node.js 22+ executable supported by yt-dlp for JS challenges"""
+    candidates = [
+        shutil.which('node'),
         '/usr/local/bin/node',
         '/opt/homebrew/bin/node',
         os.path.expanduser('~/.nvm/current/bin/node'),
     ]
-    for node_path in common_paths:
-        if os.path.isfile(node_path):
-            return node_path
+
+    checked = set()
+    for node_path in candidates:
+        if not node_path or node_path in checked:
+            continue
+        checked.add(node_path)
+
+        if not os.path.isfile(node_path):
+            continue
+
+        try:
+            result = subprocess.run(
+                [node_path, '--version'], capture_output=True, text=True, check=True
+            )
+            version = result.stdout.strip().lstrip('v')
+            major = int(version.split('.')[0])
+            if major >= MIN_NODE_MAJOR_VERSION:
+                return node_path
+        except (subprocess.CalledProcessError, FileNotFoundError, ValueError):
+            continue
 
     return None
 
@@ -72,7 +84,6 @@ def download_audio(url, output_path, playlist_start=None, playlist_end=None):
         '--no-check-certificate',
         '--no-write-thumbnail',
         '--remote-components', 'ejs:github',
-        '--extractor-args', 'youtube:player_client=android,web',
         '--ignore-errors',  # Continue on download errors
     ]
 
@@ -86,6 +97,11 @@ def download_audio(url, output_path, playlist_start=None, playlist_end=None):
     if node_executable:
         cmd.extend(['--js-runtimes', f'node:{node_executable}'])
         print(f"Using Node.js runtime: {node_executable}\n")
+    else:
+        print(
+            "⚠️  Node.js 22+ not found; YouTube downloads may be limited.\n"
+            "Install Node.js 22 or newer, then try again.\n"
+        )
 
     cmd.append(url)
 

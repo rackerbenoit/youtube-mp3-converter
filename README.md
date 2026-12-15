@@ -13,11 +13,13 @@ A simple command-line tool that downloads audio from YouTube and YouTube Music a
 
 ## Quick Start
 
-For experienced users who already have Homebrew, Python 3.8+, FFmpeg, and Node.js installed:
+For experienced users who already have Homebrew, Python 3.11+, FFmpeg, and Node.js 22+ installed:
 
 ```bash
 cd youtube-mp3-converter
-pip3 install --break-system-packages -r requirements.txt
+python3 -m venv .venv
+source .venv/bin/activate
+python3 -m pip install -r requirements.txt
 python3 youtube_mp3_cli.py
 ```
 
@@ -55,8 +57,8 @@ brew install python3 ffmpeg node
 Verify installations:
 
 ```bash
-python3 --version  # Should be 3.8 or higher
-node --version     # Should be v14 or higher
+python3 --version  # Should be 3.11 or higher
+node --version     # Should be v22 or higher
 ```
 
 ### 3. Install Python Dependencies
@@ -67,10 +69,18 @@ Navigate to the project folder:
 cd /path/to/youtube-mp3-converter
 ```
 
-Install yt-dlp:
+Create a virtual environment and install yt-dlp plus its current helper dependencies, including `yt-dlp-ejs`:
 
 ```bash
-pip3 install --break-system-packages -r requirements.txt
+python3 -m venv .venv
+source .venv/bin/activate
+python3 -m pip install -r requirements.txt
+```
+
+When you return to the project later, activate the environment again before running the script:
+
+```bash
+source .venv/bin/activate
 ```
 
 ---
@@ -133,9 +143,10 @@ Saving to: /Users/yourname/Music/YouTube Downloads
 
 **"externally-managed-environment" error**
 ```bash
-pip3 install --break-system-packages -r requirements.txt
+source .venv/bin/activate
+python3 -m pip install -r requirements.txt
 ```
-This is a modern macOS security feature. The flag is safe for installing app dependencies.
+The virtual environment avoids this error; don't install project dependencies into the system Python.
 
 **"brew: command not found"**
 - Homebrew isn't installed or not in PATH
@@ -149,7 +160,7 @@ brew install python3
 Close and reopen Terminal after installation.
 
 **"Could not find a version that satisfies the requirement yt-dlp"**
-- Your Python version is too old (need 3.8+)
+- Your Python version is too old (need 3.11+)
 - Upgrade Python: `brew upgrade python3`
 - Verify: `python3 --version`
 
@@ -157,7 +168,8 @@ Close and reopen Terminal after installation.
 
 **"No module named 'yt_dlp'"**
 ```bash
-pip3 install --break-system-packages yt-dlp
+source .venv/bin/activate
+python3 -m pip install -r requirements.txt
 ```
 
 **"FFmpeg not found"**
@@ -165,18 +177,20 @@ pip3 install --break-system-packages yt-dlp
 brew install ffmpeg
 ```
 
-**"Node.js runtime not found" or "n challenge solving failed"**
+**"No supported JavaScript runtime could be found" or "n challenge solving failed"**
 ```bash
 brew install node
 ```
-Node.js is required to bypass YouTube's anti-bot protections.
+Node.js **22 or newer** is required to solve YouTube's JavaScript challenges. The script detects a supported Node.js runtime automatically. If your PATH still points to an older version, upgrade Node or make a newer version available on PATH.
+
+The `yt-dlp[default]` requirement installs `yt-dlp-ejs`, the helper package used for challenge solving.
 
 **Download fails or video unavailable**
 - Verify the URL is correct
 - Check your internet connection
 - Some videos may be age-restricted or region-locked
-- Try updating yt-dlp: `pip3 install --break-system-packages --upgrade yt-dlp`
-- Ensure Node.js is installed: `node --version`
+- Activate the virtual environment and update dependencies: `python3 -m pip install --upgrade -r requirements.txt`
+- Ensure Node.js 22+ is installed: `node --version`
 
 ---
 
